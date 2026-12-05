@@ -421,8 +421,10 @@ th:first-child,td:first-child{text-align:left}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.tabs,.tabbar,#toasts,.m-right{display:none}}
 
-.syncl{font-size:11.5px;color:var(--mut);padding:8px 12px 0;letter-spacing:.02em}
+.syncl{font-size:11.5px;color:var(--mut);padding:8px 12px 0;letter-spacing:.02em;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.syncl .sybtn{width:100%}
 @media(max-width:1100px){.syncl{display:none}}
+#msave{position:relative}#msave.dirty::after{content:'';position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
 </style>
 </head>
 <body>
@@ -1322,7 +1324,7 @@ function showText(body){let o=document.getElementById(&#x27;txtOut&#x27;);
 <div id="lightbox" hidden></div>
 <div id="lvlup" hidden></div>
 <script>
-const BUILD='3.4, 30 Nov 2026';
+const BUILD='3.5, 6 Dec 2026';
 const $=id=>document.getElementById(id);
 const KEY='lifemaxx.v2';
 const pad=n=>String(n).padStart(2,'0');
@@ -2161,10 +2163,10 @@ function render(){
  const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=light?'#FBFAF6':'#0F1B17';
  const xp=xpAll(),T1=tierAt(xp);
  $('mLeft').innerHTML=`<button class='mlvl' onclick='go("dash")' aria-label='${T1.name} status, ${fmtN(xp)} points${T1.next?`, ${fmtN(T1.hi-xp)} more for ${T1.next}`:''}'><span>${T1.name}<span class='mpts'>, ${fmtN(xp)} points</span></span><i><b style='width:${T1.pr}%'></b></i></button>`;
- $('mRight').innerHTML=`<button class='mic' onclick='openPal()' aria-label='Command bar' title='Command bar (Ctrl K)'>${icon('search')}</button><button class='mic desk' onclick='act(()=>S.theme=S.theme==="light"?null:"light")' aria-label='${light?'Dark theme':'Light theme'}' title='${light?'Dark theme':'Light theme'}'>${icon(light?'moon':'sun')}</button><button class='mic desk' onclick='openSettings()' aria-label='Settings' title='Settings'>${icon('sliders')}</button><button class='mic only-phone' onclick='openMore()' aria-label='All sections'>${icon('menu')}</button>`;
+ $('mRight').innerHTML=`${syOn()?`<button id='msave' class='mic only-phone ${SY.dirty?'dirty':''}' onclick='syPush()' aria-label='Save to cloud' title='Save to cloud'><svg class='ico' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5'/><path d='M12 21v-8m-3 3 3-3 3 3'/></svg></button>`:''}<button class='mic' onclick='openPal()' aria-label='Command bar' title='Command bar (Ctrl K)'>${icon('search')}</button><button class='mic desk' onclick='act(()=>S.theme=S.theme==="light"?null:"light")' aria-label='${light?'Dark theme':'Light theme'}' title='${light?'Dark theme':'Light theme'}'>${icon(light?'moon':'sun')}</button><button class='mic desk' onclick='openSettings()' aria-label='Settings' title='Settings'>${icon('sliders')}</button><button class='mic only-phone' onclick='openMore()' aria-label='All sections'>${icon('menu')}</button>`;
  $('nav').innerHTML=TABS.map(([k,l,,ic],i)=>`<button class='navb ${TAB===k?'on':''}' data-tab='${k}' onclick='go("${k}")' title='${l} (key ${i+1})' ${TAB===k?"aria-current='page'":''}>${icon(ic)}<span class='l'>${l}</span><span class='k' aria-hidden='true'>${i+1}</span></button>`).join('');
  $('sideStatus').innerHTML=`<button class='sstat' onclick='go("dash")' title='${T1.next?`${fmtN(T1.hi-xp)} more points for ${T1.next}`:'The highest status'}' aria-label='${T1.name} status, ${fmtN(xp)} points${T1.next?`, ${fmtN(T1.hi-xp)} more for ${T1.next}`:''}'><span class='sring'>${dial(T1.pr,{s:52,r:18,ticks:12,major:3,t1:3,t2:5,t3:7})}<b>${T1.name[0]}</b></span><span class='tn'>${T1.name}</span><span class='pt'>${fmtN(xp)} points</span></button>`;
- $('sideFoot').innerHTML=`<button class='navb' onclick='openPal()' title='Command bar (Ctrl K)'>${icon('search')}<span class='l'>Command bar</span><span class='k' aria-hidden='true'>Ctrl K</span></button><button class='navb' onclick='act(()=>S.theme=S.theme==="light"?null:"light")' title='${light?'Dark theme':'Light theme'}'>${icon(light?'moon':'sun')}<span class='l'>${light?'Dark theme':'Light theme'}</span></button><button class='navb' onclick='openSettings()' title='Settings'>${icon('sliders')}<span class='l'>Settings</span></button><div id='syncl' class='syncl' role='status'>${syLine()}</div>`;
+ $('sideFoot').innerHTML=`<button class='navb' onclick='openPal()' title='Command bar (Ctrl K)'>${icon('search')}<span class='l'>Command bar</span><span class='k' aria-hidden='true'>Ctrl K</span></button><button class='navb' onclick='act(()=>S.theme=S.theme==="light"?null:"light")' title='${light?'Dark theme':'Light theme'}'>${icon(light?'moon':'sun')}<span class='l'>${light?'Dark theme':'Light theme'}</span></button><button class='navb' onclick='openSettings()' title='Settings'>${icon('sliders')}<span class='l'>Settings</span></button><div id='syncl' class='syncl' role='status'>${syFoot()}</div>`;
  $('tabbar').innerHTML=BOTTOM.map(k=>{const t=TABS.find(x=>x[0]===k);return `<button class='tabb ${TAB===k?'on':''}' data-tab='${k}' onclick='go("${k}")' ${TAB===k?"aria-current='page'":''}>${t[2]}</button>`;}).join('');
  $('msg').innerHTML=(msg?`<div class='warn' role='alert'>${msg}</div>`:'')+(UNDO?`<div class='undo'>Deleted ${esc(UNDO.label)}. <button class='link' onclick='undo()'>Undo</button></div>`:'');
  const inB=TAB==='budget';$('budgetWrap').hidden=!inB;$('app').hidden=inB;if(!inB)$('app').innerHTML=V[TAB]();
@@ -2180,19 +2182,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('lvlup').hidd
  if(t.id==='jt'&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveJ();return;}
  if(!(t instanceof HTMLInputElement))return;const box=t.closest('[data-enter]'),b=box&&box.querySelector('.btn');if(b){e.preventDefault();b.click();}});
 if(!S.qStart)S.qStart=monOf(today());
-// ---------- cloud sync with Supabase: sign in with an emailed code or link, then this device and your other devices share one copy ----------
+// ---------- cloud save with Supabase: you save to the cloud by hand, from any device. A device opening the app loads the newest cloud save. ----------
 // Your data lives in one row of the lifemaxx_state table, readable only by you (row level security).
-// Newest copy wins. If both devices changed while apart, the copy that loses is kept on this device to download.
+// Nothing uploads by itself, so opening the app on another device never overwrites your save. Every device loads the newest save on its own. The data a load replaces is kept on that device to download.
 const CLOUD_URL='https://feljqetcpmemqujxunmc.supabase.co',CLOUD_KEY='sb_publishable_EfSJ8Vvt4Vl-WaqYZnJDBg_aidHsBHu';
 const SK='lifemaxx.sync',SKR='lifemaxx.sync.replaced';
 let SY;try{SY=JSON.parse(localStorage.getItem(SK));}catch(e){}
-SY=Object.assign({url:CLOUD_URL,key:CLOUD_KEY,email:'',at:'',rt:'',exp:0,uid:'',last:null,dirtyAt:0,state:'off',err:'',sentTo:'',lastAt:0,lastDev:''},SY||{});
+SY=Object.assign({url:CLOUD_URL,key:CLOUD_KEY,email:'',at:'',rt:'',exp:0,uid:'',last:null,dirty:false,state:'off',err:'',sentTo:'',lastAt:0,lastDev:'',lastAct:''},SY||{});delete SY.dirtyAt;
 if(CLOUD_URL)SY.url=CLOUD_URL;if(CLOUD_KEY)SY.key=CLOUD_KEY;
 const sySave=()=>{try{localStorage.setItem(SK,JSON.stringify(SY));}catch(e){}};
-const DEVICE=/Mac/i.test(navigator.platform||navigator.userAgent)?'Mac':/Win/i.test(navigator.platform||navigator.userAgent)?'Windows':/iPhone|iPad|Android/i.test(navigator.userAgent)?'Phone':'Other';
+const UA=navigator.userAgent||'',DEVICE=/iPhone|Android.*Mobile/i.test(UA)?'Phone':/iPad|Android/i.test(UA)?'Tablet':/Mac/i.test(navigator.platform||UA)?'Mac':/Win/i.test(navigator.platform||UA)?'Windows':'Other';
 const syOn=()=>!!(SY.url&&SY.key&&SY.rt&&SY.uid);
 const rawNow=()=>{let a='',b='';try{a=localStorage.getItem(KEY)||'';b=localStorage.getItem(BK)||'';}catch(e){}return a+'\u0001'+b;};
-let SY_SEEN=rawNow(),SY_T=null,SY_BUSY=false;
+let SY_SEEN=rawNow(),SY_BUSY=false,SY_IN=0,SY_ASKED='';
 const syUrl=p=>SY.url.replace(/\/+$/,'')+p;
 const syHead=(auth=true)=>Object.assign({'apikey':SY.key,'Content-Type':'application/json'},auth&&SY.at?{'Authorization':'Bearer '+SY.at}:{});
 function sySession(j){SY.at=j.access_token;SY.rt=j.refresh_token||SY.rt;SY.exp=Date.now()+((+j.expires_in||3600)-60)*1000;if(j.user&&j.user.id)SY.uid=j.user.id;if(j.user&&j.user.email)SY.email=j.user.email;SY.err='';sySave();}
@@ -2207,36 +2209,48 @@ const syRow=(full)=>syFetch(`/rest/v1/lifemaxx_state?select=updated_at,device${f
 function syApply(data){let o;try{o=JSON.parse(data);}catch(e){return false;}if(!o||!o.lifemaxx)return false;
  try{localStorage.setItem(KEY,JSON.stringify(o.lifemaxx));if(o.budget)localStorage.setItem(BK,JSON.stringify(o.budget));else localStorage.removeItem(BK);}catch(e){return false;}
  S=Object.assign(JSON.parse(JSON.stringify(BLANK)),o.lifemaxx);S.stats=Object.assign({},BLANK.stats,S.stats);S.goals=Object.assign({},BLANK.goals,S.goals);S.timer=Object.assign({f:25,b:5},S.timer);if(!Array.isArray(S.habits))S.habits=[];UNDO=null;
- const f=$('budget-frame');if(f)f.srcdoc=f.srcdoc;render();SY_SEEN=rawNow();return true;}
+ const f=$('budget-frame');if(f)f.srcdoc=f.srcdoc;render();SY_SEEN=rawNow();SY_IN=0;return true;}
 const syPack=()=>{let budget=null;try{budget=JSON.parse(localStorage.getItem(BK));}catch(e){}return JSON.stringify({app:'lifemaxx',version:1,savedAt:new Date().toISOString(),lifemaxx:S,budget});};
 function syKeepLoser(data,from){try{localStorage.setItem(SKR,JSON.stringify({at:Date.now(),from,data}));}catch(e){}}
-function syStatus(){const e=$('syncl');if(e)e.textContent=syLine();}
-const syTime=t=>new Date(t).toLocaleTimeString('en-SG',{hour:'numeric',minute:'2-digit'});
-function syLine(){if(!SY.url||!SY.key)return 'Cloud sync off';if(!syOn())return SY.err||'Cloud sync: not signed in';
- if(SY.state==='busy')return 'Syncing';if(SY.state==='error')return 'Sync paused: '+(SY.err||'no connection');if(SY.dirtyAt)return 'Changes waiting to sync';
- return SY.lastAt?`Synced ${syTime(SY.lastAt)}`:'Signed in';}
-// one sync pass: pull if the cloud is newer, push if this device changed
-async function syncNow(){if(!syOn()||SY_BUSY)return;SY_BUSY=true;SY.state='busy';syStatus();
- try{const cur=rawNow();if(cur!==SY_SEEN){SY_SEEN=cur;if(!SY.dirtyAt)SY.dirtyAt=Date.now();}
-  const head=await syRow(false),remoteNew=head&&head.updated_at!==SY.last;
-  if(remoteNew){const row=await syRow(true);
-   if(SY.last===null||!SY.dirtyAt){if(SY.last===null&&localHasData()&&row.data!==syPack())syKeepLoser(syPack(),'this device');if(syApply(row.data)){SY.last=row.updated_at;SY.dirtyAt=0;SY.lastDev=row.device||'';note('Updated from your '+(row.device||'other device'),0);}}
-   else{const remoteT=Date.parse(row.updated_at);
-    if(remoteT>SY.dirtyAt){syKeepLoser(syPack(),'this device');syApply(row.data);SY.last=row.updated_at;SY.dirtyAt=0;note('Both devices changed. Kept the newer copy from your '+(row.device||'other device')+'. The older one is in Settings.',0,7000);}
-    else{syKeepLoser(row.data,row.device||'other device');SY.last=row.updated_at;}}}
-  if(SY.dirtyAt||!head){const body=JSON.stringify({user_id:SY.uid,data:syPack(),device:DEVICE});let res;
-   if(!head)res=await syFetch('/rest/v1/lifemaxx_state?select=updated_at',{method:'POST',headers:{Prefer:'return=representation'},body});
-   else res=await syFetch(`/rest/v1/lifemaxx_state?select=updated_at&user_id=eq.${SY.uid}&updated_at=eq.${encodeURIComponent(SY.last)}`,{method:'PATCH',headers:{Prefer:'return=representation'},body});
-   if(res&&res[0]){SY.last=res[0].updated_at;SY.dirtyAt=0;SY.lastDev=DEVICE;}else{SY.state='ok';sySave();SY_BUSY=false;return syncNow();}}
-  SY.lastAt=Date.now();SY.state='ok';SY.err='';}
- catch(e){if(syOn()){SY.state='error';SY.err=navigator.onLine===false||e instanceof TypeError?'no connection':String(e.message||e).slice(0,80);}}
- SY_BUSY=false;sySave();syStatus();}
+function syStatus(){const e=$('syncl');if(e)e.innerHTML=syFoot();const m=$('msave');if(m)m.classList.toggle('dirty',!!SY.dirty);}
+const syTime=t=>new Date(t).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+function syLine(){if(!SY.url||!SY.key)return 'Cloud save off';if(!syOn())return SY.err||'Cloud save: not signed in';
+ if(SY.state==='busy')return 'Working…';if(SY.state==='error')return 'Cloud unreachable: '+(SY.err||'no connection');
+ if(SY.dirty)return 'Changes not saved to the cloud';return SY.lastAt?`${SY.lastAct==='loaded'?'Loaded':'Saved'} ${syTime(SY.lastAt)}${SY.lastDev?' from '+SY.lastDev:''}`:'Signed in';}
+const syFoot=()=>`<span>${esc(syLine())}</span>${syOn()?`<button class='ghost sm sybtn' onclick='syPush()'>Save to cloud</button>`:''}`;
 const localHasData=()=>Object.keys(S.days||{}).length>0||(S.assign||[]).length>0;
-// watch for changes from LIFEMAXX and the budget, and push a few seconds after the last one
-setInterval(()=>{if(!syOn())return;const cur=rawNow();if(cur!==SY_SEEN){SY_SEEN=cur;SY.dirtyAt=Date.now();sySave();syStatus();clearTimeout(SY_T);SY_T=setTimeout(syncNow,4000);}},2000);
-setInterval(()=>{if(syOn()&&document.visibilityState==='visible')syncNow();},60000);
-document.addEventListener('visibilitychange',()=>{if(syOn()&&document.visibilityState==='visible')syncNow();else if(syOn()&&SY.dirtyAt)syncNow();});
-window.addEventListener('online',()=>{if(syOn())syncNow();});
+const syErr=e=>{SY.state='error';SY.err=navigator.onLine===false||e instanceof TypeError?'no connection':String(e.message||e).slice(0,80);};
+// look at the cloud: if another device saved since this one last loaded or saved, load it
+async function syCheck(){if(!syOn()||SY_BUSY)return;
+ try{const head=await syRow(false);if(SY.state==='error'){SY.state='ok';SY.err='';}if(head&&head.updated_at!==SY.last)await syPull(false);}
+ catch(e){syErr(e);}sySave();syStatus();}
+async function syPull(manual){if(!syOn()||SY_BUSY)return;SY_BUSY=true;SY.state='busy';syStatus();
+ try{const row=await syRow(true);
+  if(!row){SY.state='ok';if(manual)note('Nothing saved in the cloud yet. Press Save to cloud first.',0,5000);}
+  else{const mine=syPack();if(localHasData())syKeepLoser(mine,'this device ('+DEVICE+')');
+   if(syApply(row.data)){Object.assign(SY,{last:row.updated_at,dirty:false,lastAt:Date.parse(row.updated_at),lastDev:row.device||'',lastAct:'loaded',state:'ok',err:''});setTimeout(()=>{SY.baseH=syCoreH();sySave();},2500);SY.baseH=syCoreH();note('Loaded your cloud save from '+(row.device||'another device')+', '+syTime(row.updated_at),0,4500);}
+   else{SY.state='error';SY.err='the cloud save could not be read';}}}
+ catch(e){syErr(e);}SY_BUSY=false;sySave();syStatus();}
+async function syPush(){if(!syOn()||SY_BUSY)return;SY_BUSY=true;SY.state='busy';syStatus();
+ try{const head=await syRow(false);
+  const body=JSON.stringify({user_id:SY.uid,data:syPack(),device:DEVICE});
+  const res=head?await syFetch(`/rest/v1/lifemaxx_state?select=updated_at&user_id=eq.${SY.uid}`,{method:'PATCH',headers:{Prefer:'return=representation'},body}):await syFetch('/rest/v1/lifemaxx_state?select=updated_at',{method:'POST',headers:{Prefer:'return=representation'},body});
+  if(!res||!res[0])throw new Error('the save did not go through');
+  Object.assign(SY,{last:res[0].updated_at,dirty:false,lastAt:Date.parse(res[0].updated_at),lastDev:DEVICE,lastAct:'saved',state:'ok',err:''});SY_SEEN=rawNow();SY.baseH=syCoreH();note('Saved to the cloud',0,2500);}
+ catch(e){syErr(e);note('Not saved: '+SY.err,0,4500);}SY_BUSY=false;sySave();syStatus();}
+// a fingerprint of the data you edit, leaving out what the app works out or adjusts by itself, so opening the app never counts as a change
+const SYX_L=['budget','adjAt','stats','statLog','theme','bkAt','qStart'],SYX_B=['privacy','theme','zshow','showShare','invHide','pieC','snaps','cb','title','introOff','bkAt','saveTarget','nwx','negFirst','liab','vh'];
+const syCoreH=()=>{let b=null;try{b=JSON.parse(localStorage.getItem(BK));}catch(e){}const l=Object.assign({},S);SYX_L.forEach(k=>delete l[k]);if(b)SYX_B.forEach(k=>delete b[k]);const t=JSON.stringify([l,b]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;};
+// what you change counts as unsaved; what the app writes by itself on opening does not
+const syMark=()=>{SY_IN=Date.now();};
+['pointerdown','keydown','change','input'].forEach(t=>document.addEventListener(t,syMark,true));
+const syHookFrame=()=>{try{const d=$('budget-frame').contentDocument;if(d&&!d.__sy){d.__sy=1;['pointerdown','keydown','change','input'].forEach(t=>d.addEventListener(t,syMark,true));}}catch(e){}};
+setTimeout(()=>{const f=$('budget-frame');if(f){f.addEventListener('load',syHookFrame);syHookFrame();}},0);
+setInterval(()=>{syHookFrame();const cur=rawNow();if(cur===SY_SEEN)return;SY_SEEN=cur;if(!syOn()||Date.now()-SY_IN>=5000)return;const d=syCoreH()!==SY.baseH;if(d!==!!SY.dirty){SY.dirty=d;sySave();syStatus();}},1500);
+setInterval(()=>{if(syOn()&&document.visibilityState==='visible')syCheck();},120000);
+document.addEventListener('visibilitychange',()=>{if(syOn()&&document.visibilityState==='visible')syCheck();});
+window.addEventListener('online',()=>{if(syOn())syCheck();});
+window.addEventListener('beforeunload',e=>{if(syOn()&&SY.dirty){e.preventDefault();e.returnValue='';}});
 // sign in
 async function sySend(){const url=($('sy-u')||{}).value,key=($('sy-k')||{}).value,email=(($('sy-e')||{}).value||'').trim();
  if(url!==undefined){SY.url=url.trim();SY.key=key.trim();}if(!SY.url||!SY.key||!email){syMsg('Fill in the project URL, the key and your email.');return;}
@@ -2248,34 +2262,34 @@ async function sySend(){const url=($('sy-u')||{}).value,key=($('sy-k')||{}).valu
  catch(e){syMsg('Could not send: '+(e.message||e));}}
 async function syVerify(){const code=(($('sy-c')||{}).value||'').replace(/\s/g,'');if(!code){syMsg('Type the code from the email.');return;}syMsg('Checking…');
  try{const r=await fetch(syUrl('/auth/v1/verify'),{method:'POST',headers:syHead(false),body:JSON.stringify({type:'email',email:SY.sentTo||SY.email,token:code})});
-  if(!r.ok)throw new Error('That code did not work. Check it, or send a new one.');sySession(await r.json());SY.sentTo='';SY.last=null;sySave();closeModal();await syncNow();render();}
+  if(!r.ok)throw new Error('That code did not work. Check it, or send a new one.');sySession(await r.json());SY.sentTo='';SY.last=null;sySave();closeModal();await syCheck();render();}
  catch(e){syMsg(e.message||String(e));}}
 // password sign-in, so a new browser does not need an email (Supabase's free email service only sends a few an hour)
 async function syPass(){const email=(($('sy-e')||{}).value||'').trim(),pw=($('sy-p')||{}).value||'';if(!email||!pw){syMsg('Type your email and password.');return;}syMsg('Signing in…');
  try{const r=await fetch(syUrl('/auth/v1/token?grant_type=password'),{method:'POST',headers:syHead(false),body:JSON.stringify({email,password:pw})});
   if(!r.ok)throw new Error(r.status===400?'Wrong email or password. If you have not set a password yet, use the email link once, then set one here.':'Could not sign in ('+r.status+').');
-  sySession(await r.json());SY.email=email;SY.sentTo='';SY.last=null;sySave();closeModal();await syncNow();render();}
+  sySession(await r.json());SY.email=email;SY.sentTo='';SY.last=null;sySave();closeModal();await syCheck();render();}
  catch(e){syMsg(e.message||String(e));}}
 async function sySetPass(){const pw=($('sy-np')||{}).value||'';if(pw.length<8){syMsg('Use at least 8 characters.');return;}syMsg('Saving…');
  try{await syFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:pw})});syMsg('Password saved. Next time, sign in with your email and this password.');$('sy-np').value='';}
  catch(e){syMsg('Could not save the password: '+(e.message||e));}}
-function syOut(){Object.assign(SY,{at:'',rt:'',exp:0,uid:'',last:null,dirtyAt:0,state:'off',err:'',sentTo:''});sySave();openSettings();render();}
+function syOut(){Object.assign(SY,{at:'',rt:'',exp:0,uid:'',last:null,dirty:false,state:'off',err:'',sentTo:''});sySave();openSettings();render();}
 const syMsg=t=>{const e=$('sy-m');if(e)e.textContent=t;};
 function syDownloadLoser(){let o=null;try{o=JSON.parse(localStorage.getItem(SKR));}catch(e){}if(!o)return;saveFile('lifemaxx-replaced-copy-'+today()+'.json',o.data);}
 function sySettings(){let L=null;try{L=JSON.parse(localStorage.getItem(SKR));}catch(e){}
- const lose=L?`<div class='row sp' style='margin-top:8px'><span class='mut xs'>A copy from ${esc(L.from)} was replaced on ${new Date(L.at).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}.</span><button class='link' onclick='syDownloadLoser()'>Download it</button></div>`:'';
+ const lose=L?`<div class='row sp' style='margin-top:8px'><span class='mut xs'>Data from ${esc(L.from)} was replaced by a cloud load on ${new Date(L.at).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}.</span><button class='link' onclick='syDownloadLoser()'>Download it</button></div>`:'';
  const cfg=!(CLOUD_URL&&CLOUD_KEY)?`<label class='field wide'>Supabase project URL<input id='sy-u' value='${esc(SY.url)}' placeholder='https://abcd.supabase.co'></label><label class='field wide'>Anon or publishable key<input id='sy-k' value='${esc(SY.key)}'></label>`:'';
  let body;
- if(syOn())body=`<div class='mut xs'>Signed in as ${esc(SY.email||'you')}. ${esc(syLine())}${SY.lastDev?`. Last saved from ${esc(SY.lastDev)}`:''}.</div><div class='row' style='margin-top:10px;gap:10px'><button class='ghost sm' onclick='syncNow().then(openSettings)'>Sync now</button><button class='ghost sm' onclick='syOut()'>Sign out</button></div><div class='row' style='margin-top:12px;gap:10px'><input id='sy-np' type='password' autocomplete='new-password' placeholder='Set a password' style='width:190px' aria-label='New password'><button class='ghost sm' onclick='sySetPass()'>Save password</button></div><div class='mut xs' style='margin-top:4px'>With a password, other browsers can sign in without an email.</div>${lose}`;
+ if(syOn())body=`<div class='mut xs'>Signed in as ${esc(SY.email||'you')}. ${esc(syLine())}.</div><div class='mut xs' style='margin-top:4px'>Nothing uploads by itself. Press Save to cloud on any device, and every other device loads that save when you open or switch back to the app.</div><div class='row' style='margin-top:10px;gap:10px;flex-wrap:wrap'><button class='ghost sm' onclick='closeModal();syPush()'>Save to cloud</button><button class='ghost sm' onclick='closeModal();syPull(true)'>Load from cloud</button><button class='ghost sm' onclick='syOut()'>Sign out</button></div><div class='row' style='margin-top:12px;gap:10px'><input id='sy-np' type='password' autocomplete='new-password' placeholder='Set a password' style='width:190px' aria-label='New password'><button class='ghost sm' onclick='sySetPass()'>Save password</button></div><div class='mut xs' style='margin-top:4px'>With a password, other browsers can sign in without an email.</div>${lose}`;
  else if(SY.sentTo)body=`<div class='mut xs'>We sent an email to ${esc(SY.sentTo)}. Open its link in this browser to sign in. The first email is called "Confirm your email address".</div><div class='row' style='margin-top:10px'><button class='link' onclick='SY.sentTo="";sySave();openSettings()'>Back</button></div>${lose}`;
  else body=`<div class='form'>${cfg}<label class='field wide'>Your email<input id='sy-e' type='email' value='${esc(SY.email)}' placeholder='you@example.com' autocomplete='username'></label><label class='field wide'>Password<input id='sy-p' type='password' autocomplete='current-password' placeholder='If you have set one'></label></div><div class='row' style='margin-top:10px;gap:10px'><button class='ghost sm' onclick='syPass()'>Sign in</button><button class='link' onclick='sySend()'>Email me a sign-in link instead</button></div>${SY.err?`<div class='mut xs' style='margin-top:6px'>${esc(SY.err)}</div>`:''}${lose}`;
- return `<div style='margin-top:18px'><div style='font-weight:600;margin-bottom:6px'>Cloud sync</div>${body}<div id='sy-m' class='mut xs' style='margin-top:6px' role='status'></div></div>`;}
+ return `<div style='margin-top:18px'><div style='font-weight:600;margin-bottom:6px'>Cloud save</div>${body}<div id='sy-m' class='mut xs' style='margin-top:6px' role='status'></div></div>`;}
 // the sign-in link lands back here with the session in the address
 (()=>{const h=location.hash||'';if(!/access_token=|error_description=/.test(h))return;const p=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+location.search);
  if(p.get('access_token')){sySession({access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),expires_in:p.get('expires_in')});SY.sentTo='';SY.last=null;
-  fetch(syUrl('/auth/v1/user'),{headers:syHead()}).then(r=>r.json()).then(u=>{SY.uid=u.id;SY.email=u.email||SY.email;sySave();syncNow();render();}).catch(()=>{});}
+  fetch(syUrl('/auth/v1/user'),{headers:syHead()}).then(r=>r.json()).then(u=>{SY.uid=u.id;SY.email=u.email||SY.email;sySave();syCheck();render();}).catch(()=>{});}
  else{SY.err='Sign-in link failed: '+p.get('error_description');sySave();}})();
-if(syOn())setTimeout(syncNow,300);
+if(syOn())setTimeout(syCheck,300);
 
 syncBudget();autoAdj();save();render();
 </script>
