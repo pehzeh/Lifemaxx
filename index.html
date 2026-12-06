@@ -476,6 +476,7 @@ th:first-child,td:first-child{text-align:left}
 textarea{border-radius:6px}
 .sstat{border-radius:8px}
 *{transition-timing-function:var(--ease)}
+.toast .tundo{margin-left:auto;color:var(--text);font-weight:600;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.subdials{gap:24px;flex-wrap:nowrap}.sdv{font-size:24px}}
 </style>
 </head>
@@ -1376,7 +1377,7 @@ function showText(body){let o=document.getElementById(&#x27;txtOut&#x27;);
 <div id="lightbox" hidden></div>
 <div id="lvlup" hidden></div>
 <script>
-const BUILD='3.6, 6 Dec 2026';
+const BUILD='3.7, 6 Dec 2026';
 const $=id=>document.getElementById(id);
 const KEY='lifemaxx.v2';
 const pad=n=>String(n).padStart(2,'0');
@@ -2281,7 +2282,7 @@ function syStatus(){const e=$('syncl');if(e)e.innerHTML=syFoot();const m=$('msav
 const syTime=t=>new Date(t).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 function syLine(){if(!SY.url||!SY.key)return 'Cloud save off';if(!syOn())return SY.err||'Cloud save: not signed in';
  if(SY.state==='busy')return 'Working…';if(SY.state==='error')return 'Cloud unreachable: '+(SY.err||'no connection');
- if(SY.dirty)return 'Changes not saved to the cloud';return SY.lastAt?`${SY.lastAct==='loaded'?'Loaded':'Saved'} ${syTime(SY.lastAt)}${SY.lastDev?' from '+SY.lastDev:''}`:'Signed in';}
+ if(SY.dirty)return 'Changes not saved to the cloud';return SY.lastAt?`${SY.lastAct==='loaded'?'Loaded':SY.lastAct==='undone'?'Undid a load':'Saved'} ${syTime(SY.lastAt)}${SY.lastDev?' from '+SY.lastDev:''}`:'Signed in';}
 const syFoot=()=>`<span>${esc(syLine())}</span>${syOn()?`<button class='ghost sm sybtn' onclick='syPush()'>Save to cloud</button>`:''}`;
 const localHasData=()=>Object.keys(S.days||{}).length>0||(S.assign||[]).length>0;
 const syErr=e=>{SY.state='error';SY.err=navigator.onLine===false||e instanceof TypeError?'no connection':String(e.message||e).slice(0,80);};
@@ -2292,8 +2293,8 @@ async function syCheck(){if(!syOn()||SY_BUSY)return;
 async function syPull(manual){if(!syOn()||SY_BUSY)return;SY_BUSY=true;SY.state='busy';syStatus();
  try{const row=await syRow(true);
   if(!row){SY.state='ok';if(manual)note('Nothing saved in the cloud yet. Press Save to cloud first.',0,5000);}
-  else{const mine=syPack();if(localHasData())syKeepLoser(mine,'this device ('+DEVICE+')');
-   if(syApply(row.data)){const t0=Date.now();Object.assign(SY,{last:row.updated_at,dirty:false,lastAt:Date.parse(row.updated_at),lastDev:row.device||'',lastAct:'loaded',state:'ok',err:''});setTimeout(()=>{if(SY_IN<t0){SY.baseH=syCoreH();sySave();}},2500);SY.baseH=syCoreH();note('Loaded your cloud save from '+(row.device||'another device')+', '+syTime(row.updated_at),0,4500);}
+  else{const mine=syPack(),kept=localHasData();if(kept)syKeepLoser(mine,'this device ('+DEVICE+')');
+   if(syApply(row.data)){const t0=Date.now();Object.assign(SY,{last:row.updated_at,dirty:false,lastAt:Date.parse(row.updated_at),lastDev:row.device||'',lastAct:'loaded',state:'ok',err:''});setTimeout(()=>{if(SY_IN<t0){SY.baseH=syCoreH();sySave();}},2500);SY.baseH=syCoreH();toast(`<span class='tt'>Loaded your cloud save from ${esc(row.device||'another device')}, ${syTime(row.updated_at)}</span>${kept?"<button class='link tundo' onclick='syUndoLoad(this)'>Undo</button>":''}`,kept?12000:4500);}
    else{SY.state='error';SY.err='the cloud save could not be read';}}}
  catch(e){syErr(e);}SY_BUSY=false;sySave();syStatus();}
 async function syPush(){if(!syOn()||SY_BUSY)return;SY_BUSY=true;SY.state='busy';syStatus();
@@ -2340,9 +2341,18 @@ async function sySetPass(){const pw=($('sy-np')||{}).value||'';if(pw.length<8){s
  catch(e){syMsg('Could not save the password: '+(e.message||e));}}
 function syOut(){Object.assign(SY,{at:'',rt:'',exp:0,uid:'',last:null,dirty:false,state:'off',err:'',sentTo:''});sySave();openSettings();render();}
 const syMsg=t=>{const e=$('sy-m');if(e)e.textContent=t;};
+// undo a load: bring back the data this device had just before it. It stays on this device until you press Save to cloud.
+function syUndoLoad(btn){let o=null;try{o=JSON.parse(localStorage.getItem(SKR));}catch(e){}
+ if(btn){const t=btn.closest('.toast');if(t)t.remove();}
+ if(!o){note('Nothing to undo',0,3000);return;}
+ const cloudH=SY.baseH;if(!syApply(o.data)){note('Could not undo the load',0,4500);return;}
+ SY_IN=Date.now();try{localStorage.removeItem(SKR);}catch(e){}
+ SY.baseH=cloudH;SY.dirty=syCoreH()!==cloudH;SY.lastAct='undone';SY.lastAt=Date.now();SY.lastDev='';sySave();syStatus();
+ if($('modal')&&!$('modal').hidden)openSettings();
+ note(SY.dirty?'Load undone. This device has its own data back. Press Save to cloud to keep it on every device.':'Load undone',0,7000);}
 function syDownloadLoser(){let o=null;try{o=JSON.parse(localStorage.getItem(SKR));}catch(e){}if(!o)return;saveFile('lifemaxx-replaced-copy-'+today()+'.json',o.data);}
 function sySettings(){let L=null;try{L=JSON.parse(localStorage.getItem(SKR));}catch(e){}
- const lose=L?`<div class='row sp' style='margin-top:8px'><span class='mut xs'>Data from ${esc(L.from)} was replaced by a cloud load on ${new Date(L.at).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}.</span><button class='link' onclick='syDownloadLoser()'>Download it</button></div>`:'';
+ const lose=L?`<div class='row sp' style='margin-top:8px'><span class='mut xs'>Data from ${esc(L.from)} was replaced by a cloud load on ${new Date(L.at).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}.</span><span class='row' style='gap:14px;flex-wrap:nowrap'><button class='link' onclick='syUndoLoad()'>Undo the load</button><button class='link' onclick='syDownloadLoser()'>Download it</button></span></div>`:'';
  const cfg=!(CLOUD_URL&&CLOUD_KEY)?`<label class='field wide'>Supabase project URL<input id='sy-u' value='${esc(SY.url)}' placeholder='https://abcd.supabase.co'></label><label class='field wide'>Anon or publishable key<input id='sy-k' value='${esc(SY.key)}'></label>`:'';
  let body;
  if(syOn())body=`<div class='mut xs'>Signed in as ${esc(SY.email||'you')}. ${esc(syLine())}.</div><div class='mut xs' style='margin-top:4px'>Nothing uploads by itself. Press Save to cloud on any device, and every other device loads that save when you open or switch back to the app.</div><div class='row' style='margin-top:10px;gap:10px;flex-wrap:wrap'><button class='ghost sm' onclick='closeModal();syPush()'>Save to cloud</button><button class='ghost sm' onclick='closeModal();syPull(true)'>Load from cloud</button><button class='ghost sm' onclick='syOut()'>Sign out</button></div><div class='row' style='margin-top:12px;gap:10px'><input id='sy-np' type='password' autocomplete='new-password' placeholder='Set a password' style='width:190px' aria-label='New password'><button class='ghost sm' onclick='sySetPass()'>Save password</button></div><div class='mut xs' style='margin-top:4px'>With a password, other browsers can sign in without an email.</div>${lose}`;
