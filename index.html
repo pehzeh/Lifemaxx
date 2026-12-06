@@ -1377,7 +1377,7 @@ function showText(body){let o=document.getElementById(&#x27;txtOut&#x27;);
 <div id="lightbox" hidden></div>
 <div id="lvlup" hidden></div>
 <script>
-const BUILD='3.7, 6 Dec 2026';
+const BUILD='3.8, 6 Dec 2026';
 const $=id=>document.getElementById(id);
 const KEY='lifemaxx.v2';
 const pad=n=>String(n).padStart(2,'0');
@@ -2282,7 +2282,7 @@ function syStatus(){const e=$('syncl');if(e)e.innerHTML=syFoot();const m=$('msav
 const syTime=t=>new Date(t).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 function syLine(){if(!SY.url||!SY.key)return 'Cloud save off';if(!syOn())return SY.err||'Cloud save: not signed in';
  if(SY.state==='busy')return 'Working…';if(SY.state==='error')return 'Cloud unreachable: '+(SY.err||'no connection');
- if(SY.dirty)return 'Changes not saved to the cloud';return SY.lastAt?`${SY.lastAct==='loaded'?'Loaded':SY.lastAct==='undone'?'Undid a load':'Saved'} ${syTime(SY.lastAt)}${SY.lastDev?' from '+SY.lastDev:''}`:'Signed in';}
+ if(SY.dirty)return 'Changes not saved to the cloud';return SY.lastAt?`${SY.lastAct==='loaded'?'Loaded':SY.lastAct==='undone'?'Undid a load':SY.lastAct==='picked'?'Loaded an older save':'Saved'} ${syTime(SY.lastAt)}${SY.lastDev?' from '+SY.lastDev:''}`:'Signed in';}
 const syFoot=()=>`<span>${esc(syLine())}</span>${syOn()?`<button class='ghost sm sybtn' onclick='syPush()'>Save to cloud</button>`:''}`;
 const localHasData=()=>Object.keys(S.days||{}).length>0||(S.assign||[]).length>0;
 const syErr=e=>{SY.state='error';SY.err=navigator.onLine===false||e instanceof TypeError?'no connection':String(e.message||e).slice(0,80);};
@@ -2302,8 +2302,27 @@ async function syPush(){if(!syOn()||SY_BUSY)return;SY_BUSY=true;SY.state='busy';
   const body=JSON.stringify({user_id:SY.uid,data:syPack(),device:DEVICE});
   const res=head?await syFetch(`/rest/v1/lifemaxx_state?select=updated_at&user_id=eq.${SY.uid}`,{method:'PATCH',headers:{Prefer:'return=representation'},body}):await syFetch('/rest/v1/lifemaxx_state?select=updated_at',{method:'POST',headers:{Prefer:'return=representation'},body});
   if(!res||!res[0])throw new Error('the save did not go through');
-  Object.assign(SY,{last:res[0].updated_at,dirty:false,lastAt:Date.parse(res[0].updated_at),lastDev:DEVICE,lastAct:'saved',state:'ok',err:''});SY_SEEN=rawNow();SY.baseH=syCoreH();note('Saved to the cloud',0,2500);}
+  Object.assign(SY,{last:res[0].updated_at,dirty:false,lastAt:Date.parse(res[0].updated_at),lastDev:DEVICE,lastAct:'saved',state:'ok',err:''});SY_SEEN=rawNow();SY.baseH=syCoreH();note('Saved to the cloud',0,2500);syKeepHist(JSON.parse(body).data);}
  catch(e){syErr(e);note('Not saved: '+SY.err,0,4500);}SY_BUSY=false;sySave();syStatus();}
+// ---------- save history: every Save to cloud is also kept as a copy, newest 20, to pick from and load ----------
+const SY_HMAX=20;
+async function syKeepHist(data){try{await syFetch('/rest/v1/lifemaxx_saves',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({user_id:SY.uid,data,device:DEVICE,size:data.length})});
+ const old=await syFetch(`/rest/v1/lifemaxx_saves?select=id&user_id=eq.${SY.uid}&order=created_at.desc&offset=${SY_HMAX}`);
+ if(old&&old.length)await syFetch(`/rest/v1/lifemaxx_saves?id=in.(${old.map(o=>o.id).join(',')})`,{method:'DELETE'});}catch(e){}}
+const syKB=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function syOpenSaves(){openModal('Saves',`<div id='sy-list' class='mut xs'>Loading the list…</div>`,'openSettings()','Back');
+ let rows;try{rows=await syFetch(`/rest/v1/lifemaxx_saves?select=id,device,size,created_at&user_id=eq.${SY.uid}&order=created_at.desc&limit=${SY_HMAX}`);}
+ catch(e){const el=$('sy-list');if(el)el.textContent=/404|PGRST|relation|schema/i.test(String(e.message))?'The save list is not set up in Supabase yet.':'Could not get the list: '+(navigator.onLine===false?'no connection':String(e.message||e).slice(0,80));return;}
+ const el=$('sy-list');if(!el)return;
+ if(!rows||!rows.length){el.textContent='No saves yet. Each time you press Save to cloud, a copy appears here.';return;}
+ el.className='';el.innerHTML=`<div class='mut xs' style='margin-bottom:10px'>Your last ${SY_HMAX} cloud saves. Loading one changes only this device until you press Save to cloud.</div>`+rows.map((r,i)=>`<div class='line'><span>${syTime(r.created_at)}<span class='mut xs'>, ${esc(r.device||'unknown device')}${r.size?', '+syKB(r.size):''}${i===0?', newest':''}</span></span><button class='ghost sm' onclick='syLoadSave(${Number(r.id)},this)'>Load</button></div>`).join('');}
+async function syLoadSave(id,btn){if(SY_BUSY)return;if(btn){btn.disabled=true;btn.textContent='Loading…';}
+ let r;try{r=await syFetch(`/rest/v1/lifemaxx_saves?select=data,device,created_at&id=eq.${id}`);r=r&&r[0];}catch(e){r=null;}
+ if(!r){if(btn){btn.disabled=false;btn.textContent='Load';}note('Could not load that save',0,4500);return;}
+ const kept=localHasData();if(kept)syKeepLoser(syPack(),'this device ('+DEVICE+')');
+ const cloudH=SY.baseH;if(!syApply(r.data)){note('That save could not be read',0,4500);return;}
+ SY_IN=Date.now();SY.baseH=cloudH;SY.dirty=syCoreH()!==cloudH;Object.assign(SY,{lastAct:'picked',lastAt:Date.parse(r.created_at),lastDev:r.device||''});sySave();syStatus();closeModal();
+ toast(`<span class='tt'>Loaded the save from ${esc(r.device||'another device')}, ${syTime(r.created_at)}.${SY.dirty?' Press Save to cloud to make it the save every device loads.':''}</span>${kept?"<button class='link tundo' onclick='syUndoLoad(this)'>Undo</button>":''}`,kept?12000:6000);}
 // a fingerprint of the data you edit, leaving out what the app works out or adjusts by itself, so opening the app never counts as a change
 const SYX_L=['budget','adjAt','stats','statLog','theme','bkAt','qStart'],SYX_B=['privacy','theme','zshow','showShare','invHide','pieC','snaps','cb','title','introOff','bkAt','saveTarget','nwx','negFirst','liab','vh'];
 const syCoreH=()=>{let b=null;try{b=JSON.parse(localStorage.getItem(BK));}catch(e){}const l=Object.assign({},S);SYX_L.forEach(k=>delete l[k]);if(b)SYX_B.forEach(k=>delete b[k]);const t=JSON.stringify([l,b]);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+t.length;};
@@ -2355,7 +2374,7 @@ function sySettings(){let L=null;try{L=JSON.parse(localStorage.getItem(SKR));}ca
  const lose=L?`<div class='row sp' style='margin-top:8px'><span class='mut xs'>Data from ${esc(L.from)} was replaced by a cloud load on ${new Date(L.at).toLocaleString('en-SG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}.</span><span class='row' style='gap:14px;flex-wrap:nowrap'><button class='link' onclick='syUndoLoad()'>Undo the load</button><button class='link' onclick='syDownloadLoser()'>Download it</button></span></div>`:'';
  const cfg=!(CLOUD_URL&&CLOUD_KEY)?`<label class='field wide'>Supabase project URL<input id='sy-u' value='${esc(SY.url)}' placeholder='https://abcd.supabase.co'></label><label class='field wide'>Anon or publishable key<input id='sy-k' value='${esc(SY.key)}'></label>`:'';
  let body;
- if(syOn())body=`<div class='mut xs'>Signed in as ${esc(SY.email||'you')}. ${esc(syLine())}.</div><div class='mut xs' style='margin-top:4px'>Nothing uploads by itself. Press Save to cloud on any device, and every other device loads that save when you open or switch back to the app.</div><div class='row' style='margin-top:10px;gap:10px;flex-wrap:wrap'><button class='ghost sm' onclick='closeModal();syPush()'>Save to cloud</button><button class='ghost sm' onclick='closeModal();syPull(true)'>Load from cloud</button><button class='ghost sm' onclick='syOut()'>Sign out</button></div><div class='row' style='margin-top:12px;gap:10px'><input id='sy-np' type='password' autocomplete='new-password' placeholder='Set a password' style='width:190px' aria-label='New password'><button class='ghost sm' onclick='sySetPass()'>Save password</button></div><div class='mut xs' style='margin-top:4px'>With a password, other browsers can sign in without an email.</div>${lose}`;
+ if(syOn())body=`<div class='mut xs'>Signed in as ${esc(SY.email||'you')}. ${esc(syLine())}.</div><div class='mut xs' style='margin-top:4px'>Nothing uploads by itself. Press Save to cloud on any device, and every other device loads that save when you open or switch back to the app.</div><div class='row' style='margin-top:10px;gap:10px;flex-wrap:wrap'><button class='ghost sm' onclick='closeModal();syPush()'>Save to cloud</button><button class='ghost sm' onclick='closeModal();syPull(true)'>Load from cloud</button><button class='ghost sm' onclick='syOpenSaves()'>Pick a save</button><button class='ghost sm' onclick='syOut()'>Sign out</button></div><div class='row' style='margin-top:12px;gap:10px'><input id='sy-np' type='password' autocomplete='new-password' placeholder='Set a password' style='width:190px' aria-label='New password'><button class='ghost sm' onclick='sySetPass()'>Save password</button></div><div class='mut xs' style='margin-top:4px'>With a password, other browsers can sign in without an email.</div>${lose}`;
  else if(SY.sentTo)body=`<div class='mut xs'>We sent an email to ${esc(SY.sentTo)}. Open its link in this browser to sign in. The first email is called "Confirm your email address".</div><div class='row' style='margin-top:10px'><button class='link' onclick='SY.sentTo="";sySave();openSettings()'>Back</button></div>${lose}`;
  else body=`<div class='form'>${cfg}<label class='field wide'>Your email<input id='sy-e' type='email' value='${esc(SY.email)}' placeholder='you@example.com' autocomplete='username'></label><label class='field wide'>Password<input id='sy-p' type='password' autocomplete='current-password' placeholder='If you have set one'></label></div><div class='row' style='margin-top:10px;gap:10px'><button class='ghost sm' onclick='syPass()'>Sign in</button><button class='link' onclick='sySend()'>Email me a sign-in link instead</button></div>${SY.err?`<div class='mut xs' style='margin-top:6px'>${esc(SY.err)}</div>`:''}${lose}`;
  return `<div style='margin-top:18px'><div style='font-weight:600;margin-bottom:6px'>Cloud save</div>${body}<div id='sy-m' class='mut xs' style='margin-top:6px' role='status'></div></div>`;}
