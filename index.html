@@ -852,9 +852,12 @@ function home(){return intro()+hero()+backupNag()+limitWarn()+challengeBox()+`&l
  &lt;aside&gt;&lt;div class=&quot;acts&quot;&gt;${atabs()}${atab===&#x27;dep&#x27;?`&lt;section&gt;&lt;h2&gt;Deposit&lt;/h2&gt;&lt;div class=&quot;row&quot;&gt;&lt;input id=&quot;dep&quot; inputmode=&quot;decimal&quot; placeholder=&quot;Amount, e.g. 300&quot; value=&quot;${esc(dep)}&quot; style=&quot;flex:1&quot; aria-label=&quot;Amount, e.g. 300&quot;&gt;&lt;button class=&quot;btn&quot; id=&quot;depbtn&quot; data-act=&quot;deposit&quot;&gt;Deposit&lt;/button&gt;&lt;/div&gt;${bsel(&#x27;dbk&#x27;,&#x27;Into&#x27;)}${(()=&gt;{const L=negCats();return `&lt;label class=&quot;row xs&quot; style=&quot;margin-top:12px;gap:8px;cursor:pointer;flex-wrap:nowrap&quot;&gt;&lt;input type=&quot;checkbox&quot; data-chg=&quot;negfirst&quot; ${S.negFirst?&#x27;checked&#x27;:&#x27;&#x27;} style=&quot;width:auto;accent-color:var(--gold)&quot;&gt;&lt;span&gt;Cover overdrawn categories first${L.length?` &lt;span class=&quot;mut&quot;&gt;(${L.length} now, ${fmt(L.reduce((x,y)=&gt;x+y.need,0))})&lt;/span&gt;`:&#x27; &lt;span class=&quot;mut&quot;&gt;(none now)&lt;/span&gt;&#x27;}&lt;/span&gt;&lt;/label&gt;`})()}&lt;div id=&quot;prev&quot;&gt;&lt;/div&gt;&lt;div class=&quot;mut xs&quot; style=&quot;margin-top:12px&quot;&gt;Splits by your &lt;button type=&quot;button&quot; class=&quot;linkbtn gold&quot; data-act=&quot;go&quot; data-v=&quot;alloc&quot;&gt;Budget&lt;/button&gt; percentages.${lastDep()?` &amp;middot; &lt;button type=&quot;button&quot; class=&quot;linkbtn gold&quot; data-act=&quot;lastdep&quot;&gt;Repeat last (${fmt(lastDep())})&lt;/button&gt;`:&#x27;&#x27;}&lt;/div&gt;${bdBtn()}&lt;/section&gt;`:atab===&#x27;spend&#x27;?qbox():xbox()}&lt;/div&gt;&lt;/aside&gt;&lt;/div&gt;`}
 let xf=&#x27;&#x27;,xt=&#x27;&#x27;,xa=&#x27;&#x27;,tmsg=null,xmode=&#x27;one&#x27;;
 const xsOk=id=&gt;{const a=ac(id);return !!a&amp;&amp;!isInv(a)};
-function xsRule(src){S.xsplit=S.xsplit||{};let r=S.xsplit[src];const D=S.accts.filter(a=&gt;a.id!==src);
- if(!r){r={};const L=D.filter(a=&gt;a.mode!==&#x27;fixed&#x27;&amp;&amp;a.pct&gt;0),t=L.reduce((x,a)=&gt;x+a.pct,0);if(t)L.forEach(a=&gt;r[a.id]=Math.round(a.pct/t*10000)/100);
-  const d=Math.round((100-Object.values(r).reduce((x,y)=&gt;x+y,0))*100)/100,k=Object.keys(r).sort((a,b)=&gt;r[b]-r[a])[0];if(k&amp;&amp;d)r[k]=Math.round((r[k]+d)*100)/100}
+function xsDef(src){const r={},L=S.accts.filter(a=&gt;a.id!==src&amp;&amp;a.mode!==&#x27;fixed&#x27;&amp;&amp;a.pct&gt;0),t=L.reduce((x,a)=&gt;x+a.pct,0);if(t)L.forEach(a=&gt;r[a.id]=Math.round(a.pct/t*10000)/100);
+ const d=Math.round((100-Object.values(r).reduce((x,y)=&gt;x+y,0))*100)/100,k=Object.keys(r).sort((a,b)=&gt;r[b]-r[a])[0];if(k&amp;&amp;d)r[k]=Math.round((r[k]+d)*100)/100;return r}
+const XSP={taiwan:[[&#x27;investment hold&#x27;,50],[&#x27;other needs&#x27;,30],[&#x27;wants&#x27;,20]]};
+function xsPre(src){const F=ac(src);if(!F)return null;const k=Object.keys(XSP).find(k=&gt;F.name.toLowerCase().includes(k));if(!k)return null;const r={};
+ for(const[n,p]of XSP[k]){const a=S.accts.find(a=&gt;a.id!==src&amp;&amp;a.name.trim().toLowerCase()===n);if(!a)return null;r[a.id]=p}return r}
+function xsRule(src){S.xsplit=S.xsplit||{};const r=S.xsplit[src]||xsPre(src)||xsDef(src);const D=S.accts.filter(a=&gt;a.id!==src);
  return D.map(a=&gt;({a,p:r[a.id]||0}))}
 const xsSum=R=&gt;Math.round(R.reduce((x,r)=&gt;x+r.p,0)*100)/100;
 function xsAmts(c,R){const L=R.filter(r=&gt;r.p&gt;0),t=L.reduce((x,r)=&gt;x+r.p,0)||1,o=L.map(r=&gt;{const raw=c*r.p/t;return{a:r.a,c:Math.floor(raw),f:raw%1}});
@@ -1275,7 +1278,7 @@ else if(act===&#x27;priv&#x27;)S.privacy=!S.privacy;
   const bankLink=xbk&amp;&amp;(cashToInv||invToCash)?(cashToInv?{bank:xbk.id,bankOut:true}:{bank:xbk.id,bankIn:true}):{};
   S.tx.push(Object.assign({id:uid(),acct:xt,type:&#x27;xfer&#x27;,src:xf,amt:c,note:&#x27;Transferred from &#x27;+F.name,date:today(),ts:Date.now()},bankLink));tmsg=&#x27;Moved &#x27;+fmt(c)+&#x27; from &#x27;+F.name+&#x27; to &#x27;+T.name+&#x27;.&#x27;;xa=&#x27;&#x27;}
  else if(act===&#x27;xmode&#x27;){xmode=el.dataset.v;tmsg=null}
- else if(act===&#x27;xsreset&#x27;){if(S.xsplit)delete S.xsplit[xf];tmsg=null}
+ else if(act===&#x27;xsreset&#x27;){S.xsplit=S.xsplit||{};S.xsplit[xf]=xsDef(xf);tmsg=null}
  else if(act===&#x27;xsplit&#x27;){const F=ac(xf);if(!F||isInv(F))return;const R=xsRule(xf);if(Math.abs(xsSum(R)-100)&gt;=0.005)return;const av=Math.max(0,acctBal(F)),c=xa===&#x27;&#x27;?av:cents(xa);if(c&lt;=0||c&gt;av)return;
   const xbk=(S.banks||[]).length?((S.banks||[]).find(b=&gt;b.id===S.cb)||S.banks[0]):null,ts=Date.now(),d=today(),g=uid();let n=0;
   xsAmts(c,R).forEach(x=&gt;{if(x.c&lt;=0)return;n++;S.tx.push(Object.assign({id:uid(),acct:x.a.id,type:&#x27;xfer&#x27;,src:xf,amt:x.c,note:&#x27;Split from &#x27;+F.name,date:d,ts,grp:g},xbk&amp;&amp;isInv(x.a)?{bank:xbk.id,bankOut:true}:{}))});
@@ -1400,7 +1403,7 @@ function showText(body){let o=document.getElementById(&#x27;txtOut&#x27;);
 <div id="lightbox" hidden></div>
 <div id="lvlup" hidden></div>
 <script>
-const BUILD='3.9, 18 Dec 2026';
+const BUILD='3.9.1, 18 Dec 2026';
 const $=id=>document.getElementById(id);
 const KEY='lifemaxx.v2';
 const pad=n=>String(n).padStart(2,'0');
